@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Supply Chain AI Agent</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'SF Pro Display', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0a0a0a;
+            color: #e1e1e1;
+            height: 100vh;
+            overflow: hidden;
+        }
+        
+        .chat-container {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            max-width: 1000px;
+            margin: 0 auto;
+            background: #111111;
+            border-left: 1px solid #333;
+            border-right: 1px solid #333;
+        }
+        
+        .header {
+            background: #1a1a1a;
+            padding: 20px;
+            border-bottom: 1px solid #333;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            background: #00ff88;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+        
+        .header h1 {
+            font-size: 18px;
+            font-weight: 600;
+            color: #ffffff;
+        }
+        
+        .header .subtitle {
+            color: #888;
+            font-size: 14px;
+            margin-left: auto;
+        }
+        
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        
+        .message {
+            display: flex;
+            gap: 12px;
+            max-width: 80%;
+        }
+        
+        .message.user {
+            align-self: flex-end;
+            flex-direction: row-reverse;
+        }
+        
+        .message.assistant {
+            align-self: flex-start;
+        }
+        
+        .avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            flex-shrink: 0;
+        }
+        
+        .avatar.user {
+            background: #2d2d2d;
+            color: #fff;
+        }
+        
+        .avatar.assistant {
+            background: linear-gradient(135deg, #ff6b6b, #4ecdc4);
+            color: #fff;
+        }
+        
+        .message-content {
+            background: #1e1e1e;
+            padding: 12px 16px;
+            border-radius: 18px;
+            border: 1px solid #333;
+            position: relative;
+        }
+        
+        .message.user .message-content {
+            background: #0066cc;
+            color: #fff;
+        }
+        
+        .message-text {
+            line-height: 1.5;
+            font-size: 14px;
+        }
+        
+        .message-text hr {
+            border: none;
+            height: 1px;
+            background: #333;
+            margin: 8px 0;
+            opacity: 0.5;
+        }
+        
+        .message-text strong {
+            color: #fff;
+            font-weight: 600;
+        }
+        
+        .message-text h3 {
+            color: #4ecdc4;
+            font-size: 16px;
+            margin: 12px 0 8px 0;
+            font-weight: 600;
+        }
+        
+        .json-data {
+            background: #0d1117;
+            border: 1px solid #30363d;
+            border-radius: 8px;
+            padding: 12px;
+            margin-top: 8px;
+            font-family: 'SF Mono', Monaco, 'Cascadia Code', monospace;
+            font-size: 12px;
+            overflow-x: auto;
+            color: #e6edf3;
+        }
+        
+        .input-container {
+            padding: 20px;
+            border-top: 1px solid #333;
+            background: #1a1a1a;
+        }
+        
+        .input-row {
+            display: flex;
+            gap: 8px;
+            align-items: flex-end;
+        }
+        
+        .input-field {
+            flex: 1;
+            background: #2d2d2d;
+            border: 1px solid #444;
+            border-radius: 22px;
+            padding: 12px 16px;
+            color: #fff;
+            font-size: 14px;
+            outline: none;
+            resize: none;
+            min-height: 44px;
+            max-height: 100px;
+        }
+        
+        .input-field:focus {
+            border-color: #0066cc;
+        }
+        
+        .send-btn {
+            width: 44px;
+            height: 44px;
+            border: none;
+            background: #0066cc;
+            border-radius: 50%;
+            color: #fff;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+        
+        .send-btn:hover {
+            background: #0052a3;
+        }
+        
+        .send-btn:disabled {
+            background: #444;
+            cursor: not-allowed;
+        }
+        
+        .quick-actions {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+        
+        .quick-btn {
+            background: #2d2d2d;
+            border: 1px solid #444;
+            border-radius: 16px;
+            padding: 8px 12px;
+            color: #ccc;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .quick-btn:hover {
+            background: #404040;
+            border-color: #666;
+        }
+        
+        .typing-indicator {
+            display: flex;
+            gap: 4px;
+            padding: 8px 0;
+        }
+        
+        .typing-dot {
+            width: 4px;
+            height: 4px;
+            background: #666;
+            border-radius: 50%;
+            animation: typing 1.5s infinite;
+        }
+        
+        .typing-dot:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+        
+        .typing-dot:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+        
+        @keyframes typing {
+            0%, 60%, 100% { opacity: 0.3; }
+            30% { opacity: 1; }
+        }
+        
+        .scrollbar-custom::-webkit-scrollbar {
+            width: 4px;
+        }
+        
+        .scrollbar-custom::-webkit-scrollbar-track {
+            background: #1a1a1a;
+        }
+        
+        .scrollbar-custom::-webkit-scrollbar-thumb {
+            background: #444;
+            border-radius: 2px;
+        }
+        
+        .scrollbar-custom::-webkit-scrollbar-thumb:hover {
+            background: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="chat-container">
+        <div class="header">
+            <div class="status-dot"></div>
+            <h1>Supply Chain AI Agent</h1>
+            <div class="subtitle">Gemini 2.0 • Real-time Analysis</div>
+        </div>
+        
+        <div class="chat-messages scrollbar-custom" id="chatMessages">
+            <div class="message assistant">
+                <div class="avatar assistant">AI</div>
+                <div class="message-content">
+                    <div class="message-text">
+                        Loading your personalized supply chain assistant...
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="input-container">
+            <div class="quick-actions">
+                <div class="quick-btn" onclick="quickAction('health')">System Status</div>
+                <div class="quick-btn" onclick="quickAction('analyze')">Analyze Product</div>
+                <div class="quick-btn" onclick="quickAction('metrics')">View Metrics</div>
+            </div>
+            <div class="input-row">
+                <textarea 
+                    class="input-field" 
+                    id="messageInput" 
+                    placeholder="Ask me to analyze a product ID or check system status..."
+                    rows="1"
+                ></textarea>
+                <button class="send-btn" id="sendBtn" onclick="sendMessage()">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M2 21l21-9L2 3v7l15 2-15 2v7z"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let isProcessing = false;
+
+        function addMessage(content, isUser = false, isTyping = false) {
+            const messagesContainer = document.getElementById('chatMessages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${isUser ? 'user' : 'assistant'}`;
+            
+            if (isTyping) {
+                messageDiv.innerHTML = `
+                    <div class="avatar assistant">AI</div>
+                    <div class="message-content">
+                        <div class="typing-indicator">
+                            <div class="typing-dot"></div>
+                            <div class="typing-dot"></div>
+                            <div class="typing-dot"></div>
+                        </div>
+                    </div>
+                `;
+            } else {
+                const formattedContent = formatStructuredMessage(content);
+                messageDiv.innerHTML = `
+                    <div class="avatar ${isUser ? 'user' : 'assistant'}">${isUser ? 'U' : 'AI'}</div>
+                    <div class="message-content">
+                        <div class="message-text">${formattedContent}</div>
+                    </div>
+                `;
+            }
+            
+            messagesContainer.appendChild(messageDiv);
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+            return messageDiv;
+        }
+
+        function formatStructuredMessage(content) {
+            if (typeof content !== 'string') {
+                return content;
+            }
+            
+            return content
+                // Headers with emojis
+                .replace(/^(.*)\*\*(.*?)\*\*(.*)/gm, '$1<strong>$2</strong>$3')
+                // Section dividers
+                .replace(/─+/g, '<hr style="border: none; height: 1px; background: #333; margin: 8px 0;">')
+                // Bullet points
+                .replace(/^•\s+(.*)$/gm, '<div style="margin: 4px 0; padding-left: 16px;">• $1</div>')
+                .replace(/^❓\s+(.*)$/gm, '<div style="margin: 4px 0; padding-left: 16px; color: #4ecdc4;">❓ $1</div>')
+                .replace(/^🔸\s+(.*)$/gm, '<div style="margin: 8px 0; font-weight: 600;">🔸 $1</div>')
+                // Numbered lists  
+                .replace(/^\s*(\d+)\.\s+(.*)$/gm, '<div style="margin: 4px 0; padding-left: 20px;"><strong>$1.</strong> $2</div>')
+                // Indented items
+                .replace(/^\s+→\s+(.*)$/gm, '<div style="margin: 2px 0; padding-left: 32px; color: #ccc;">→ $1</div>')
+                .replace(/^\s+•\s+(.*)$/gm, '<div style="margin: 2px 0; padding-left: 24px; color: #ddd;">• $1</div>')
+                // Line breaks
+                .replace(/\n/g, '<br>');
+        }
+
+        function addJsonResponse(data, messageDiv) {
+            const messageContent = messageDiv.querySelector('.message-content');
+            const jsonDiv = document.createElement('div');
+            jsonDiv.className = 'json-data';
+            jsonDiv.textContent = JSON.stringify(data, null, 2);
+            messageContent.appendChild(jsonDiv);
+        }
+
+        async function sendMessage() {
+            if (isProcessing) return;
+            
+            const input = document.getElementById('messageInput');
+            const message = input.value.trim();
+            
+            if (!message) return;
+            
+            isProcessing = true;
+            document.getElementById('sendBtn').disabled = true;
+            
+            // Add user message
+            addMessage(message, true);
+            input.value = '';
+            
+            // Add typing indicator
+            const typingMessage = addMessage('', false, true);
+            
+            try {
+                let response, data;
+                
+                if (message.toLowerCase().includes('health') || message.toLowerCase().includes('status')) {
+                    response = await fetch('/health');
+                    data = await response.json();
+                    
+                    typingMessage.remove();
+                    const assistantMessage = addMessage('Here\'s the current system status:');
+                    addJsonResponse(data, assistantMessage);
+                    
+                } else if (message.toLowerCase().includes('metrics')) {
+                    response = await fetch('/metrics');
+                    data = await response.json();
+                    
+                    typingMessage.remove();
+                    const assistantMessage = addMessage('Here are the system performance metrics:');
+                    addJsonResponse(data, assistantMessage);
+                    
+                } else if (message.toLowerCase().includes('help') || message.toLowerCase().includes('guidance') || message.toLowerCase().includes('categories')) {
+                    response = await fetch('/conversation/guidance');
+                    data = await response.json();
+                    
+                    typingMessage.remove();
+                    const assistantMessage = addConversationalResponse(data);
+                    
+                } else {
+                    // First analyze intent
+                    const intentResponse = await fetch('/conversation/intent', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ message: message })
+                    });
+                    const intentData = await intentResponse.json();
+                    
+                    if (intentData.intent === 'product_analysis' || message.toLowerCase().includes('analyze')) {
+                        // Extract product ID or use message as product ID
+                        const productId = extractProductId(message) || `CHAT-${Date.now()}`;
+                        
+                        response = await fetch('/run-agent', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                product_id: productId,
+                                analysis_type: 'comprehensive'
+                            })
+                        });
+                        
+                        data = await response.json();
+                        
+                        typingMessage.remove();
+                        addConversationalAnalysis(data.analysis_result);
+                        
+                    } else if (intentData.primary_category !== 'general') {
+                        // Get category-specific guidance
+                        response = await fetch(`/conversation/category/${intentData.primary_category}`);
+                        data = await response.json();
+                        
+                        typingMessage.remove();
+                        addConversationalResponse(data);
+                        
+                    } else {
+                        // General conversational response
+                        typingMessage.remove();
+                        const assistantMessage = addMessage(`I understand you're asking about "${message}". I can help you with supply chain optimization! Try asking about:`);
+                        
+                        const suggestions = [
+                            "• Inventory management for a specific product",
+                            "• Demand forecasting and planning",
+                            "• Supply chain risk assessment", 
+                            "• Cost optimization strategies"
+                        ];
+                        
+                        setTimeout(() => {
+                            addMessage(`Here are some ways I can help:\n\n${suggestions.join('\n')}\n\nOr type "help" to see all my capabilities!`);
+                        }, 1000);
+                    }
+                }
+                
+            } catch (error) {
+                typingMessage.remove();
+                addMessage(`Sorry, I encountered an error: ${error.message}. Please try asking about supply chain topics like inventory, forecasting, or risk management.`);
+            } finally {
+                isProcessing = false;
+                document.getElementById('sendBtn').disabled = false;
+            }
+        }
+
+        function addConversationalResponse(data) {
+            if (data.is_structured && data.formatted_message) {
+                addMessage(data.formatted_message);
+            } else {
+                // Fallback for non-structured responses
+                if (data.message_type === 'category_guidance') {
+                    let message = `## ${data.title}\n\n${data.overview}\n\n**What I can help you with:**\n`;
+                    data.what_i_can_do.forEach(item => message += `• ${item}\n`);
+                    message += `\n**Try asking:**\n`;
+                    data.sample_questions.forEach(q => message += `• "${q}"\n`);
+                    
+                    addMessage(formatStructuredMessage(message));
+                } else {
+                    addMessage(JSON.stringify(data, null, 2));
+                }
+            }
+        }
+
+        function addConversationalAnalysis(analysisResult) {
+            if (analysisResult.is_structured && analysisResult.formatted_message) {
+                addMessage(analysisResult.formatted_message);
+            } else if (analysisResult.message_type === 'complete_analysis') {
+                let message = `${analysisResult.summary_message}\n\n`;
+                
+                analysisResult.analysis_sections.forEach(section => {
+                    message += `**${section.title}**\n`;
+                    if (section.key_findings) {
+                        section.key_findings.forEach(finding => message += `${finding}\n`);
+                    }
+                    if (section.key_predictions) {
+                        section.key_predictions.forEach(prediction => message += `${prediction}\n`);
+                    }
+                    if (section.priority_actions) {
+                        section.priority_actions.forEach(action => message += `${action}\n`);
+                    }
+                    message += '\n';
+                });
+                
+                if (analysisResult.follow_up_options) {
+                    message += '**What would you like to explore next?**\n';
+                    analysisResult.follow_up_options.forEach(option => message += `• ${option}\n`);
+                }
+                
+                addMessage(formatStructuredMessage(message));
+            } else {
+                const assistantMessage = addMessage('Analysis complete! Here are the detailed results:');
+                addJsonResponse(analysisResult, assistantMessage);
+            }
+        }
+
+        function extractProductId(message) {
+            // Try to extract product ID patterns
+            const patterns = [
+                /SKU[\-\s]*([A-Z0-9\-]+)/i,
+                /product[\s]*id[\s]*:?[\s]*([A-Z0-9\-]+)/i,
+                /analyze[\s]+([A-Z0-9\-]+)/i
+            ];
+            
+            for (const pattern of patterns) {
+                const match = message.match(pattern);
+                if (match) return match[1];
+            }
+            return null;
+        }
+
+        function quickAction(action) {
+            const input = document.getElementById('messageInput');
+            
+            switch (action) {
+                case 'health':
+                    input.value = 'Check system health status';
+                    break;
+                case 'analyze':
+                    input.value = 'Analyze product SKU-DEMO-001';
+                    break;
+                case 'metrics':
+                    input.value = 'Show system metrics';
+                    break;
+            }
+            
+            sendMessage();
+        }
+
+        // Load welcome message on startup
+        async function loadWelcomeMessage() {
+            try {
+                const response = await fetch('/conversation/welcome');
+                const data = await response.json();
+                
+                // Replace the initial message
+                const firstMessage = document.querySelector('.message.assistant .message-text');
+                if (firstMessage && data.formatted_message) {
+                    firstMessage.innerHTML = formatStructuredMessage(data.formatted_message);
+                }
+            } catch (error) {
+                console.log('Welcome message not loaded:', error);
+            }
+        }
+
+        // Enter key to send
+        document.getElementById('messageInput').addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+
+        // Auto-resize textarea
+        document.getElementById('messageInput').addEventListener('input', function() {
+            this.style.height = 'auto';
+            this.style.height = Math.min(this.scrollHeight, 100) + 'px';
+        });
+
+        // Load welcome message on page load
+        window.addEventListener('load', () => {
+            setTimeout(loadWelcomeMessage, 1000);
+        });
+    </script>
+</body>
+</html>
